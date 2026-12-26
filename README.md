@@ -4,6 +4,10 @@ Un skill que dibuja, **solo con código**, una animación 2D con calidad de dibu
 
 Tú solo escribes tu idea y tu personaje. El agente arma la historia, planea las escenas, dibuja, revisa sus propios fotogramas, los corrige y entrega el video. No necesitas juntar imágenes de referencia.
 
+## Más skills en este repositorio
+Cada video del canal tiene su carpeta:
+- [`anatomia-pieza-por-pieza/`](anatomia-pieza-por-pieza): un animal que se arma hueso por hueso, con HTML y canvas
+
 ## Contenido
 - `SKILL.md`: el flujo y las reglas (el primer archivo que lee el agente)
 - `historia.md`: cómo armar la historia: lenguaje de "tú", fórmula de apertura, capítulos, semillas y ritmo
