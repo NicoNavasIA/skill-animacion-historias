@@ -4,6 +4,8 @@ El método con el que armé un pájaro carpintero hueso por hueso, solo con cód
 
 ![Pájaro carpintero hecho con código](ejemplo/vista.jpg)
 
+**¿Solo quieres el pedido del video?** Está en [`PEDIDO.md`](PEDIDO.md), listo para copiar.
+
 ## Antes de empezar
 Necesitas Node.js, ffmpeg y Google Chrome. Compruébalo con `node -v` y `ffmpeg -version`.
 
@@ -16,6 +18,7 @@ Necesitas Node.js, ffmpeg y Google Chrome. Compruébalo con `node -v` y `ffmpeg 
 Si no encuentra Chrome, define la variable `CHROME` con la ruta del programa.
 
 ## Contenido
+- `PEDIDO.md`: el pedido que aparece en el video
 - `SKILL.md`: el método completo
 - `render.mjs`: convierte la animación en video
 - `ejemplo/`: el guion y los tiempos del pájaro carpintero
