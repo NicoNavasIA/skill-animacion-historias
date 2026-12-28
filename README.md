@@ -7,6 +7,7 @@ Tú solo escribes tu idea y tu personaje. El agente arma la historia, planea las
 ## Más skills en este repositorio
 Cada video del canal tiene su carpeta:
 - [`anatomia-pieza-por-pieza/`](anatomia-pieza-por-pieza): un animal que se arma hueso por hueso, con HTML y canvas
+- [`forma-que-golpea/`](forma-que-golpea): una figura que cambia con cada golpe hasta que los golpes se vuelven una nota, con three.js y Python
 
 ## Contenido
 - `SKILL.md`: el flujo y las reglas (el primer archivo que lee el agente)
