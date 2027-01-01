@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>y = música</title>
+<style>html,body{margin:0;background:#222}canvas{display:block;height:100vh;margin:auto}</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script>window.listo=false;</script>
+<script src="curvas.js"></script>
+<script>
+'use strict';
+// Plantilla. Todo lo que se dibuja sale de curvas.js (lo genera musica.py). Cambia el aspecto en las funciones marcadas con ESTILO.
+const C=window.CURVAS,W=1080,H=1920,TAU=Math.PI*2,{fondo:FONDO,rejilla:REJ,tinta:TINTA}=C.paleta,ps=C.fps*(C.cuadros/C.fps)/C.pulsos;   // ps = cuadros por pulso
+const lienzo=document.getElementById('c'),nuevo=()=>Object.assign(document.createElement('canvas'),{width:W,height:H});
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,mezcla=(a,b,k)=>a+(b-a)*k,F=(s,e='')=>`${e} ${s}px ${C.letra}`;
+const X0=150,X1=940,Y0=560,Y1=1250,CX=(X0+X1)/2,TOT=C.partes.length+1,AVISOS=new Set(),aviso=t=>{if(!AVISOS.has(t)){AVISOS.add(t);console.error('AVISO '+t)}};
+// nada importante a la derecha de 950 en la mitad de abajo ni debajo de 1620: ahí van los botones
+
+/* ---------- secciones, en pulsos ---------- */
+const SEC=[];{let x=0;C.partes.forEach((p,i)=>{SEC.push({a:x,b:x+=p.sola,ks:[i],n:i+1,nom:p.nombre})});SEC.push({a:x,b:x+=C.pausa,ks:[],n:TOT,nom:'todas juntas'});SEC.push({a:x,b:x+=C.juntas,ks:C.partes.map((_,i)=>i),n:TOT,nom:'todas juntas'})}
+// franjas del final: la melodía se lleva la más alta
+const ORDEN=['raspa','melodia','acordes','golpes','bajo'],ALTO={raspa:.9,melodia:3,acordes:1.4,golpes:1.5,bajo:1.5},FR={};
+{const o=C.partes.map((p,i)=>i).sort((a,b)=>ORDEN.indexOf(C.partes[a].tipo)-ORDEN.indexOf(C.partes[b].tipo)),t=o.reduce((s,i)=>s+ALTO[C.partes[i].tipo],0),sep=26,u=(Y1-Y0-sep*o.length)/t;let y=Y0;for(const i of o){const h=ALTO[C.partes[i].tipo]*u;FR[i]=[y,y+h];y+=h+sep}}
+C.partes.forEach((p,i)=>{const v=p.notas.flatMap(n=>n.y),ms=v.reduce((a,b)=>Math.min(a,b)),mx=v.reduce((a,b)=>Math.max(a,b));p.lo=ms;p.hi=Math.max(mx,ms+1);const q=p.notas.filter(n=>n.x<p.sola).flatMap(n=>n.y);p.slo=Math.min(...q);p.shi=Math.max(...q,p.slo+1);p.voces=[...new Set(p.notas.map(n=>n.v))]});
+const valor=(n,u)=>{let i=0,j=n.u.length-1;while(j-i>1){const m=i+j>>1;n.u[m]<=u?i=m:j=m}return mezcla(n.y[i],n.y[j],clamp((u-n.u[i])/((n.u[j]-n.u[i])||1),0,1))};
+
+/* ---------- renglones de fórmula: *cursiva* ^{arriba} _{abajo}, baja el tamaño si no cabe ---------- */
+function trozos(t,s,dy=0,o=[],it=false){for(let i=0,b='';i<=t.length;i++){const c=t[i];if(c===undefined||c==='*'||((c==='^'||c==='_')&&t[i+1]==='{')){if(b)o.push({b,s,dy,it});b='';if(c==='*')it=!it;else if(c){let k=i+2,n=1;while(n){if(t[k]==='{')n++;if(t[k]==='}')n--;k++}trozos(t.slice(i+2,k-1),s*.68,dy+(c==='^'?-s*.4:s*.2),o,false);i=k-1}}else b+=c}return o}
+function renglon(g,t,y,s,color=TINTA,max=X1-96){const nota=t[0]==='~';if(nota){t=t.slice(1);s*=.72}const mide=q=>{let w=0;for(const z of q){g.font=F(z.s,z.it?'italic':'');z.w=g.measureText(z.b).width+(z.it?z.s*.05:0);w+=z.w}return w};
+  let q=trozos(t,s),w=mide(q);if(w>max){s*=max/w;q=trozos(t,s);w=mide(q);if(s<23)aviso('renglón muy chico ('+s.toFixed(0)+' px): '+t.slice(0,40))}
+  let x=clamp(CX-w/2,96,W);g.textAlign='left';g.fillStyle=color;g.globalAlpha=nota?.7:1;for(const z of q){g.font=F(z.s,z.it?'italic':'');g.fillText(z.b,x,y+z.dy);x+=z.w}g.globalAlpha=1}
+function numero(g,p,x,y){const s=38,l=p.N.replace(/ /g,''),on=Math.floor(x*p.paso+1e-6)%l.length,toca=p.notas.some(n=>x>=n.x&&x<n.x+n.d),por=32,an=23.5;   // renglones de 32 cifras, grupos de 8
+  for(let r=0;r*por<l.length;r++){const f=l.slice(r*por,r*por+por),w=f.length*an+Math.floor((f.length-1)/8)*14+(r?0:70);let cx=CX-w/2;g.textAlign='left';if(!r){g.fillStyle=TINTA;g.font=F(s,'italic');g.fillText('N',cx,y);g.font=F(s);g.fillText('=',cx+36,y);cx+=70}
+   [...f].forEach((c,j)=>{if(j&&j%8===0)cx+=14;const si=r*por+j===on;if(si){g.fillStyle=toca?p.color:TINTA+'30';g.beginPath();g.roundRect(cx-2,y-32,an+1,42,6);g.fill()}g.fillStyle=si&&toca?FONDO:TINTA;g.textAlign='center';g.font=F(s);g.fillText(c,cx+an/2-1,y);g.textAlign='left';cx+=an});y+=50}return y}
+
+/* ---------- ESTILO: la hoja, el título, el trazo ---------- */
+function hoja(g,onda){g.fillStyle=FONDO;g.fillRect(0,0,W,H);g.strokeStyle=REJ;g.lineWidth=2;const Q=54,d=onda?15:0;
+  for(let e=0;e<2;e++)for(let a=Q/2;a<(e?H:W);a+=Q){g.beginPath();const L=(e?W:H)+20;for(let b=-20;b<L+(d||L+20);b+=d||L+20){const p=onda?onda(e?b:a,e?a:b):[e?b:a,e?a:b];b===-20?g.moveTo(...p):g.lineTo(...p)}g.stroke()}}
+function titulo(g,sec){let s=170;const cs=sec.ks.length?sec.ks.map(k=>C.partes[k].color):[FONDO];g.textAlign='left';
+  for(;;){g.font=F(s,'italic');var a=g.measureText('y ').width;g.font=F(s);a+=g.measureText('= ').width;g.font=`bold italic ${s}px ${C.letraTitulo}`;var b=g.measureText(C.titulo).width;if(a+b<860||s<60)break;s-=4}
+  let x=CX-(a+b)/2;const y=270;g.fillStyle=TINTA;g.font=F(s,'italic');g.fillText('y',x,y);g.font=F(s);g.fillText('=',x+a-g.measureText('= ').width,y);x+=a;g.font=`bold italic ${s}px ${C.letraTitulo}`;
+  [...C.titulo].forEach((c,i,l)=>{const px=x+g.measureText(l.slice(0,i).join('')).width;g.lineJoin='round';g.strokeStyle=TINTA;g.lineWidth=14;g.strokeText(c,px,y)});
+  [...C.titulo].forEach((c,i,l)=>{const px=x+g.measureText(l.slice(0,i).join('')).width;g.fillStyle=cs[i%cs.length];g.fillText(c,px,y)});
+  g.fillStyle=TINTA;g.textAlign='center';g.font=F(38,'italic');g.fillText(C.lema,CX,350)}
+function trazo(g,p,pts,w){g.strokeStyle=p.color;g.lineCap=g.lineJoin='round';g.lineWidth=p.tipo==='raspa'?Math.max(2,w*.3):w;g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));if(pts.length===1)g.lineTo(pts[0][0]+.01,pts[0][1]);g.stroke()}
+
+// cada acorde: grueso al entrar y fino al apagarse, así se ve cada golpe aunque las notas se toquen
+function rasgueo(g,p,q,w,f){const[a,b]=[q[0],q[q.length-1]],e=u=>w*(.22+1.0*Math.exp(-u/.13)),n=14;g.fillStyle=p.color;g.beginPath();for(let i=0;i<=n;i++)g.lineTo(mezcla(a[0],b[0],i/n),a[1]-e(f*i/n));for(let i=n;i>=0;i--)g.lineTo(mezcla(a[0],b[0],i/n),a[1]+e(f*i/n));g.fill()}
+
+/* ---------- la gráfica ---------- */
+function ejes(g,sec,lar){g.strokeStyle=g.fillStyle=TINTA;g.lineWidth=4.5;g.lineCap='round';const x=X0-20,y=Y1+14;g.beginPath();g.moveTo(x,Y0-30);g.lineTo(x,y);g.lineTo(X1+10,y);g.stroke();
+  for(const[a,b,r]of[[x,Y0-34,0],[X1+14,y,Math.PI/2]]){g.save();g.translate(a,b);g.rotate(r);g.beginPath();g.moveTo(0,-6);g.lineTo(-10,14);g.lineTo(10,14);g.fill();g.restore()}
+  for(let i=1;i<lar;i++){const X=mezcla(X0,X1,i/lar),l=i%C.compas?6:13;g.beginPath();g.moveTo(X,y-l);g.lineTo(X,y+l);g.stroke()}
+  g.font=F(44,'italic');g.textAlign='center';g.fillText('x',X1+2,y+46);g.fillText('y',x-34,Y0-20)}
+function curva(g,k,x,lar,junta){const p=C.partes[k],[ya,yb]=junta?FR[k]:[Y0+60,Y1-40],lo=junta?p.lo:p.slo,hi=junta?p.hi:p.shi,px=(X1-X0)/lar,mx=v=>X0+v*px,esc=clamp((yb-ya)/(hi-lo),0,70),med=(ya+yb)/2,c=(lo+hi)/2;
+  let y=v=>med-(v-c)*esc;const w=junta?8:13,ult=p.notas.filter(n=>n.x<=x+1e-6).pop(),t=ult?x-ult.x:9,salto=junta&&t<.5?-12*Math.sin(Math.PI*t/.5)*Math.exp(-t/.2):0;   // la franja entera salta: si se inclinara, parecería que el tono resbala
+  g.save();g.translate(0,salto);if(!junta&&p.tipo!=='raspa'){g.font=F(30);g.textAlign='right';g.fillStyle=TINTA;for(const v of[Math.ceil(lo),Math.floor(hi)])g.fillText(String(v).replace('-','−'),X0-34,y(v)+10)}
+  for(const n of p.notas){if(n.x>x+1e-6||n.x>=lar)continue;const f=Math.min(n.d,x-n.x),q=[];for(let i=0;i<n.u.length&&n.u[i]<f;i++)q.push([mx(n.x+n.u[i]),y(n.y[i])]);q.push([mx(n.x+f),y(valor(n,f))]);g.globalAlpha=n.v&&p.tipo==='melodia'?.5:1;p.tipo==='acordes'?rasgueo(g,p,q,w,f):trazo(g,p,q,w)}
+  for(const v of p.voces){const n=p.notas.filter(n=>n.v===v&&n.x<=x+1e-6).pop()||p.notas.find(n=>n.v===v),u=x-n.x,toca=u>=0&&u<n.d,q=valor(n,clamp(u,0,n.d)),r=(junta?9:15)*(toca?1+.5*Math.exp(-u/.12):.6);
+   g.fillStyle=p.color;g.globalAlpha=toca?.25:.1;g.beginPath();g.arc(mx(x),y(q),r*2,0,TAU);g.fill();g.globalAlpha=toca?1:.5;g.beginPath();g.arc(mx(x),y(q),r,0,TAU);g.fill()}
+  g.restore()}
+function suma(g,x){const n=C.partes.length,s=Math.min(78,390/n),paso=Math.min(150,690/n),y=1430;let cx=CX-paso*(n-1)/2+58;g.textAlign='left';g.fillStyle=TINTA;g.font=F(s*1.05,'italic');g.fillText('y =',cx-paso/2-s*1.5,y);
+  C.partes.forEach((p,i)=>{const u=Math.min(...p.notas.map(z=>x>=z.x&&x<z.x+z.d?x-z.x:9)),e=u<9?clamp(1-u/.9,.35,1):0;if(e){g.globalAlpha=.2+.25*e;g.fillStyle=p.color;g.beginPath();g.arc(cx,y-s*.25,s*.72+6*e,0,TAU);g.fill()}
+   g.globalAlpha=e?1:.75;g.fillStyle=p.color;g.textAlign='center';g.font=F(s,'italic');g.fillText('y',cx-s*.12,y);g.font=F(s*.6);g.fillText(i+1,cx+s*.3,y+s*.18);let t=30;do g.font=F(t,'bold');while(g.measureText(p.nombre).width>paso-10&&t-->18);g.fillText(p.nombre,cx,y+s*.5+66);
+   g.globalAlpha=1;if(i<n-1){g.fillStyle=TINTA;g.font=F(s*.5);g.fillText('+',cx+paso/2,y-4)}cx+=paso})}
+function escena(g,f){const X=f/ps,sec=SEC.find(s=>X<s.b-1e-6)||SEC[SEC.length-1],x=X-sec.a,lar=sec.b-sec.a,junta=sec.ks.length>1;g.globalAlpha=1;g.textBaseline='alphabetic';
+  let onda=null;if(junta){const gs=C.partes.filter(p=>p.tipo==='golpes').flatMap(p=>p.notas).filter(n=>n.v===0&&x>=n.x&&x-n.x<1.6);onda=(a,b)=>{let ox=0,oy=0;for(const n of gs){const t=x-n.x,dx=a-mezcla(X0,X1,n.x/lar),dy=b-1100,r=Math.hypot(dx,dy)||1,q=(r-t*800)/80;if(Math.abs(q)<3){const k=24*Math.exp(-t/.8-q*q)*Math.min(1,r/40);ox+=dx/r*k;oy+=dy/r*k}}return[a+ox,b+oy]}}
+  hoja(g,onda);titulo(g,sec);const pop=1+(x*ps<7&&sec.n>1?.14*Math.sin(Math.PI*x*ps/7):0);g.save();g.translate(CX,462);g.scale(pop,pop);g.font=F(70,'bold');const a=g.measureText(sec.n+'/'+TOT).width;g.font=F(52,'italic');const b=g.measureText(sec.nom).width;
+  g.textAlign='left';g.fillStyle=sec.ks.length===1?C.partes[sec.ks[0]].color:TINTA;g.fillText(sec.nom,-(a+b+28)/2+a+28,0);g.fillStyle=TINTA;g.font=F(70,'bold');g.fillText(sec.n+'/'+TOT,-(a+b+28)/2,2);g.restore();
+  if(!sec.ks.length)return;ejes(g,sec,lar);for(const k of sec.ks)curva(g,k,x,lar,junta);if(junta)return suma(g,x);
+  const p=C.partes[sec.ks[0]];const largo=p.formula.includes('#N')&&p.N.replace(/ /g,'').length>32;let y=largo?1352:1368;for(const t of p.formula){if(t==='#N')y=numero(g,p,x,y);else{renglon(g,t,y,42);y+=largo?51:56}}if(y>1660)aviso('la fórmula de '+p.nombre+' baja hasta '+y+' px')}
+
+/* ---------- el cierre: en los últimos 8 cuadros entra la hoja del principio; el último cuadro es igual al primero ---------- */
+const otra=nuevo(),go=otra.getContext('2d');
+window.draw=t=>{const g=lienzo.getContext('2d');let f=Math.round(t*C.fps*1000)/1000;f=((f%C.cuadros)+C.cuadros)%C.cuadros;const u=clamp((f-(C.cuadros-9))/8,0,1);
+  if(!u)return escena(g,f);if(u>=1)return escena(g,0);escena(g,f);escena(go,0);const x=W*(1-u*u*(3-2*u));g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x-24,0,24,H);g.drawImage(otra,x,0)};
+window.listo=true;
+/* en vivo: abre la página y haz clic */
+if(!location.search.includes('render')){window.draw(0);const a=new Audio('sonido.wav');a.loop=true;lienzo.onclick=()=>{a.paused?a.play():a.pause();const r=()=>{if(!a.paused){window.draw(a.currentTime);requestAnimationFrame(r)}};r()}}
+</script></body></html>

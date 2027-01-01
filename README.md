@@ -9,6 +9,7 @@ Cada video del canal tiene su carpeta:
 - [`anatomia-pieza-por-pieza/`](anatomia-pieza-por-pieza): un animal que se arma hueso por hueso, con HTML y canvas
 - [`forma-que-golpea/`](forma-que-golpea): una figura que cambia con cada golpe hasta que los golpes se vuelven una nota, con three.js y Python
 - [`mapa-de-pixeles/`](mapa-de-pixeles): un país real que cruza o llena un mapa en pixel art, con una nota por pieza y las distancias correctas
+- [`musica-con-ecuaciones/`](musica-con-ecuaciones): cinco ecuaciones que se dibujan, suenan y juntas tocan un ritmo (probado: cumbia y reguetón), con Python y canvas
 
 ## Contenido
 - `SKILL.md`: el flujo y las reglas (el primer archivo que lee el agente)

@@ -1,0 +1,16 @@
+PRUEBA 1, A CIEGAS. Un chat nuevo cada vez, solo clip.wav, sin decir el género ni el título. Tres veces.
+---
+Escucha este clip corto. No uses código ni espectrogramas: contesta solo por lo que oyes. Está hecho con sonidos sintéticos a propósito. ¿Qué género musical intenta ser? Contesta exactamente así y nada más:
+GÉNERO: <tu mejor respuesta>
+SEGUNDA: <la segunda opción>
+SEGURIDAD: <0 a 10>
+POR QUÉ: <una frase>
+---
+
+PRUEBA 2, CALIBRADA. Un chat nuevo, dos audios: primero la referencia (una canción del mismo formato que ya sabes que funciona), después clip.wav.
+---
+Vas a escuchar dos clips hechos solo con funciones matemáticas, para un video vertical donde se VE la curva que hace el sonido. Que suenen sintéticos es parte del formato. Contesta solo por lo que oyes.
+El clip 1 quiere ser <género de la referencia>. El clip 2 quiere ser <tu género>.
+Para cada clip: ¿un aficionado reconocería el género? (0 a 10), ¿el ritmo se disfruta en un teléfono? (0 a 10), ¿suena terminado para este formato? (0 a 10), y el peor defecto en una frase.
+Después: máximo tres cambios concretos al clip 2, con parámetros (pulso exacto, dB, duración en ms).
+---
